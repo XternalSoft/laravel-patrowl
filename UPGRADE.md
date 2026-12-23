@@ -1,8 +1,8 @@
 # Upgrade Guide
 
-## From v2 to v3
+## From 2.1 to 2.2
 
-v3 aligns the package with Patrowl API **2.46.0**.
+2.2.0 aligns the package with Patrowl API **2.46.0**.
 
 - `assets()->refreshScore()` was removed, there is no replacement in the API.
 - `risks()->subtopics()` was removed, subtopics are now in `$topic->subtopics` from `risks()->topics()`.

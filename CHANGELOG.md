@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-patrowl` will be documented in this file.
 
-## Unreleased
+## 2.2.0
 
 Aligned with Patrowl API **2.46.0**. Contains breaking changes, see [UPGRADE.md](UPGRADE.md).
 

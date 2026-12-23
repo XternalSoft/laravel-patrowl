@@ -516,7 +516,7 @@ composer test
 
 Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
-Upgrading from v1 or v2? See the [upgrade guide](UPGRADE.md).
+Upgrading from an earlier version? See the [upgrade guide](UPGRADE.md).
 
 ## Contributing
 
