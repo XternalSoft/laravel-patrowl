@@ -18,7 +18,13 @@ final class Ipv4Data
         public mixed $blocklists = null,
         public ?Ipv4ProviderData $provider = null,
         public ?string $createdAt = null,
-        public ?string $updatedAt = null
+        public ?string $updatedAt = null,
+        public ?string $cloudRegion = null,
+        public ?string $cloudRegionLocation = null,
+        /** @var array<int, string> */
+        public array $cloudServices = [],
+        /** @var array<string, mixed>|null */
+        public ?array $registryNetwork = null
     ) {}
 
     /**
@@ -35,7 +41,11 @@ final class Ipv4Data
             blocklists: $data['blocklists'] ?? null,
             provider: isset($data['provider']) ? Ipv4ProviderData::fromApi($data['provider']) : null,
             createdAt: $data['created_at'] ?? null,
-            updatedAt: $data['updated_at'] ?? null
+            updatedAt: $data['updated_at'] ?? null,
+            cloudRegion: $data['cloud_region'] ?? null,
+            cloudRegionLocation: $data['cloud_region_location'] ?? null,
+            cloudServices: $data['cloud_services'] ?? [],
+            registryNetwork: $data['registry_network'] ?? null
         );
     }
 
@@ -54,6 +64,10 @@ final class Ipv4Data
             'provider' => $this->provider?->toArray(),
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
+            'cloud_region' => $this->cloudRegion,
+            'cloud_region_location' => $this->cloudRegionLocation,
+            'cloud_services' => $this->cloudServices,
+            'registry_network' => $this->registryNetwork,
         ];
     }
 }

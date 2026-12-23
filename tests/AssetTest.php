@@ -18,14 +18,17 @@ use Xternalsoft\LaravelPatrowl\Exceptions\AssetAlreadyExistsException;
 use Xternalsoft\LaravelPatrowl\Facades\LaravelPatrowl;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\AddTagToAssetRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\BulkUpdateAssetsRequest;
+use Xternalsoft\LaravelPatrowl\Requests\Assets\ClearAssetTagsRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\CreateAssetRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\DeleteAssetRequest;
+use Xternalsoft\LaravelPatrowl\Requests\Assets\GetAssetCountsRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\GetAssetRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\GetAssetsRequest;
-use Xternalsoft\LaravelPatrowl\Requests\Assets\RefreshAssetScoreRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\RemoveAssetTagFromAssetRequest;
-use Xternalsoft\LaravelPatrowl\Requests\Assets\SyncAssetTagsRequest;
+use Xternalsoft\LaravelPatrowl\Requests\Assets\UpdateAssetProtectionRequest;
 use Xternalsoft\LaravelPatrowl\Requests\Assets\UpdateAssetRequest;
+use Xternalsoft\LaravelPatrowl\Requests\AssetTags\BulkAssociateTagsRequest;
+use Xternalsoft\LaravelPatrowl\Requests\AssetTags\BulkDissociateTagsRequest;
 
 function getFakeAssetData(array $overrides = []): array
 {
@@ -118,7 +121,7 @@ it('can delete an asset', function () {
 
     $response = LaravelPatrowl::assets()->delete(1);
 
-    $mockClient->assertSent(fn (DeleteAssetRequest $request) => $request->resolveEndpoint() === '/assets/delete'
+    $mockClient->assertSent(fn (DeleteAssetRequest $request) => $request->resolveEndpoint() === '/assets/'
         && $request->body()->all() === ['assets_id' => [1]]);
     expect($response->status())->toBe(204);
 });
@@ -140,40 +143,81 @@ it('can bulk update assets', function () {
     expect($response->status())->toBe(200);
 });
 
-it('can refresh an asset score', function () {
+it('can get the counts of an asset', function () {
     config()->set('patrowl.api_token', 'fake-token');
 
     $mockClient = new MockClient([
-        RefreshAssetScoreRequest::class => MockResponse::make([], 200),
+        GetAssetCountsRequest::class => MockResponse::make(['vulnerabilities' => 3, 'dns_records' => 2]),
     ]);
 
     LaravelPatrowl::withMockClient($mockClient);
 
-    $response = LaravelPatrowl::assets()->refreshScore(1);
+    $counts = LaravelPatrowl::assets()->counts(1);
 
-    $mockClient->assertSent(RefreshAssetScoreRequest::class);
-    expect($response->status())->toBe(200);
+    $mockClient->assertSent(fn (GetAssetCountsRequest $request) => $request->resolveEndpoint() === '/assets/1/counts');
+    expect($counts)->vulnerabilities->toBe(3)->dnsRecords->toBe(2)->risks->toBe(0);
 });
 
-it('can sync tags for an asset', function () {
+it('syncs tags by adding the new ones before removing the obsolete ones', function () {
     config()->set('patrowl.api_token', 'fake-token');
+    config()->set('patrowl.default_organization_id', 456);
 
     $mockClient = new MockClient([
-        SyncAssetTagsRequest::class => MockResponse::make([], 200),
+        GetAssetRequest::class => MockResponse::make(getFakeAssetData(['asset_tags' => [
+            ['id' => 1, 'value' => 'kept', 'organization' => 456],
+            ['id' => 9, 'value' => 'obsolete', 'organization' => 456],
+        ]])),
+        BulkAssociateTagsRequest::class => MockResponse::make([]),
+        BulkDissociateTagsRequest::class => MockResponse::make([]),
     ]);
 
     LaravelPatrowl::withMockClient($mockClient);
 
-    $response = LaravelPatrowl::assets()->syncTags(1, [1, 2]);
+    expect(LaravelPatrowl::assets()->syncTags(1, [1, 2])->successful())->toBeTrue();
 
-    $mockClient->assertSent(SyncAssetTagsRequest::class);
-    $mockClient->assertSent(function (SyncAssetTagsRequest $request) {
-        return $request->resolveEndpoint() === '/assets/1/tags' &&
-               $request->body()->all() === ['ids' => [1, 2]];
-    });
+    $sent = array_map(fn (Response $response) => $response->getPendingRequest()->getRequest(), $mockClient->getRecordedResponses());
 
-    expect($response)->toBeInstanceOf(Response::class);
-    expect($response->status())->toBe(200);
+    expect(array_map(fn (object $request) => $request::class, $sent))->toBe([GetAssetRequest::class, BulkAssociateTagsRequest::class, BulkDissociateTagsRequest::class])
+        ->and($sent[1]->body()->all())->toBe(['asset_ids' => [1], 'tag_ids' => [1, 2], 'organization_id' => 456])
+        ->and($sent[2]->body()->all())->toBe(['asset_ids' => [1], 'tag_ids' => [9]]);
+});
+
+it('keeps the existing tags when adding the new ones fails', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([
+        GetAssetRequest::class => MockResponse::make(getFakeAssetData(['asset_tags' => [['id' => 9, 'value' => 'old', 'organization' => 456]]])),
+        BulkAssociateTagsRequest::class => MockResponse::make([], 400),
+    ]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    expect(LaravelPatrowl::assets()->syncTags(1, [2], 456)->failed())->toBeTrue();
+    $mockClient->assertNotSent(BulkDissociateTagsRequest::class);
+});
+
+it('clears all tags when syncing an empty list', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([ClearAssetTagsRequest::class => MockResponse::make([])]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    LaravelPatrowl::assets()->syncTags(1, []);
+
+    $mockClient->assertSent(fn (ClearAssetTagsRequest $request) => $request->resolveEndpoint() === '/assets/tags/'
+        && $request->body()->all() === ['asset_ids' => [1], 'clear' => true]);
+});
+
+it('refuses to sync tags without an organization, before sending anything', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+    config()->set('patrowl.default_organization_id', null);
+
+    $mockClient = new MockClient([]);
+    LaravelPatrowl::withMockClient($mockClient);
+
+    expect(fn () => LaravelPatrowl::assets()->syncTags(1, [2]))->toThrow(InvalidArgumentException::class);
+    $mockClient->assertNothingSent();
 });
 
 it('can remove a specific asset tag', function () {
@@ -334,7 +378,7 @@ it('can get an asset', function () {
         ->and($asset->www_related_domain->outside_business_hours->value)->toBe(0);
 });
 
-it('can handle missing or null liveness on asset retrieval', function () {
+it('returns null liveness when the API does not send it', function () {
     config()->set('patrowl.api_token', 'fake-token');
 
     // Create custom mock response without liveness key
@@ -351,7 +395,7 @@ it('can handle missing or null liveness on asset retrieval', function () {
 
     expect($asset)
         ->toBeInstanceOf(AssetData::class)
-        ->liveness->toBe(Xternalsoft\LaravelPatrowl\Enums\LivenessEnum::UNKNOWN);
+        ->liveness->toBeNull();
 });
 
 it('can get assets', function () {
@@ -588,5 +632,111 @@ it('reports failed tag creations and can keep the source asset', function () {
     expect($result->failedTags)->toBe(['legacy'])
         ->and($result->createdTags)->toBe([])
         ->and($result->sourceDeleted)->toBeFalse();
+    $mockClient->assertNotSent(DeleteAssetRequest::class);
+});
+
+it('restores the EASM status of the source on the moved asset', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([
+        GetAssetRequest::class => MockResponse::make(getFakeAssetData(['id' => 10, 'protection' => ['status' => 'easm', 'availability' => 'available']])),
+        Xternalsoft\LaravelPatrowl\Requests\AssetTags\GetTagsRequest::class => fakeTargetTagsResponse([]),
+        CreateAssetRequest::class => MockResponse::make(['data' => getFakeAssetData(['id' => 99])], 201),
+        UpdateAssetProtectionRequest::class => MockResponse::make(['status' => 'success']),
+        DeleteAssetRequest::class => MockResponse::make([], 204),
+    ]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    $result = LaravelPatrowl::assets()->move(10, 2);
+
+    expect($result->protectionApplied)->toBeTrue()
+        ->and($result->asset->protection->status)->toBe('easm')
+        ->and($result->sourceDeleted)->toBeTrue();
+    $mockClient->assertSent(fn ($request) => $request instanceof UpdateAssetProtectionRequest
+        && $request->resolveEndpoint() === '/assets/99/protection/'
+        && $request->body()->all() === ['protection' => 'easm']
+        && $request->query()->all() === ['org_id' => 2]);
+});
+
+it('keeps the source asset when its protection cannot be restored', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([
+        GetAssetRequest::class => MockResponse::make(getFakeAssetData(['id' => 10, 'protection' => ['status' => 'easm', 'availability' => 'available']])),
+        Xternalsoft\LaravelPatrowl\Requests\AssetTags\GetTagsRequest::class => fakeTargetTagsResponse([]),
+        CreateAssetRequest::class => MockResponse::make(['data' => getFakeAssetData(['id' => 99])], 201),
+        UpdateAssetProtectionRequest::class => MockResponse::make(['status' => 'error', 'message' => 'No credit left'], 422),
+    ]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    $result = LaravelPatrowl::assets()->move(10, 2);
+
+    expect($result->protectionApplied)->toBeFalse()
+        ->and($result->asset->protection->status)->toBe('unprotected')
+        ->and($result->sourceDeleted)->toBeFalse();
+    $mockClient->assertNotSent(DeleteAssetRequest::class);
+});
+
+it('merges into the existing asset without lowering its protection', function (string $sourceStatus, string $targetStatus, ?bool $applied) {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([
+        '*/assets/10/' => MockResponse::make(getFakeAssetData([
+            'id' => 10,
+            'organization' => 1,
+            'protection' => ['status' => $sourceStatus, 'availability' => 'available'],
+            'asset_tags' => [
+                ['id' => 1, 'value' => 'prod', 'organization' => 1],
+                ['id' => 2, 'value' => 'web', 'organization' => 1],
+                ['id' => 3, 'value' => 'legacy', 'organization' => 1],
+            ],
+        ])),
+        '*/assets/99/' => MockResponse::make(getFakeAssetData([
+            'id' => 99,
+            'organization' => 2,
+            'protection' => ['status' => $targetStatus, 'availability' => 'available'],
+            'asset_tags' => [['id' => 50, 'value' => 'prod', 'organization' => 2]],
+        ])),
+        Xternalsoft\LaravelPatrowl\Requests\AssetTags\GetTagsRequest::class => fakeTargetTagsResponse([
+            ['id' => 50, 'value' => 'prod', 'organization' => 2],
+            ['id' => 51, 'value' => 'web', 'organization' => 2],
+        ]),
+        CreateAssetRequest::class => MockResponse::make(['data' => ['id' => 99]], 208),
+        BulkAssociateTagsRequest::class => MockResponse::make([]),
+        AddTagToAssetRequest::class => MockResponse::make([], 201),
+        UpdateAssetProtectionRequest::class => MockResponse::make(['status' => 'success']),
+        DeleteAssetRequest::class => MockResponse::make([], 204),
+    ]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    $result = LaravelPatrowl::assets()->move(10, 2, mergeIfExists: true);
+
+    expect($result)->merged->toBeTrue()->protectionApplied->toBe($applied)->sourceDeleted->toBeTrue()->createdTags->toBe(['legacy'])
+        ->and($result->asset->id)->toBe(99);
+    $mockClient->assertSent(fn ($request) => $request instanceof BulkAssociateTagsRequest && $request->body()->all()['tag_ids'] === [51]);
+    $applied === null
+        ? $mockClient->assertNotSent(UpdateAssetProtectionRequest::class)
+        : $mockClient->assertSent(UpdateAssetProtectionRequest::class);
+})->with([
+    'unprotected target' => ['easm', 'unprotected', true],
+    'upgrade to pentested' => ['pentested', 'easm', true],
+    'never lowered' => ['easm', 'pentested', null],
+]);
+
+it('never merges an asset into itself', function () {
+    config()->set('patrowl.api_token', 'fake-token');
+
+    $mockClient = new MockClient([
+        GetAssetRequest::class => MockResponse::make(getFakeAssetData(['id' => 10, 'organization' => 2])),
+        Xternalsoft\LaravelPatrowl\Requests\AssetTags\GetTagsRequest::class => fakeTargetTagsResponse([]),
+        CreateAssetRequest::class => MockResponse::make(['data' => ['id' => 10]], 208),
+    ]);
+
+    LaravelPatrowl::withMockClient($mockClient);
+
+    expect(fn () => LaravelPatrowl::assets()->move(10, 2, mergeIfExists: true))->toThrow(AssetAlreadyExistsException::class);
     $mockClient->assertNotSent(DeleteAssetRequest::class);
 });

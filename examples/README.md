@@ -28,38 +28,40 @@ PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id ph
 PATROWL_API_TOKEN=your_token_here php examples/assets_get.php <asset_id>
 ```
 
-#### Move an asset to another organization
-The source asset is kept unless `--delete-source` is passed.
+#### 3. Move an asset to another organization
+The EASM or pentested protection of the source is applied to the new asset (it uses the credits of the target organization). The source asset is kept unless `--delete-source` is passed, and is always kept if the protection cannot be applied.
+
+If the asset already exists in the target organization, nothing is changed unless `--merge-if-exists` is passed: the existing asset then receives the missing tags and the source protection when higher than its own.
 ```bash
-PATROWL_API_TOKEN=your_token_here php examples/assets_move.php <asset_id> <target_organization_id> [--delete-source]
+PATROWL_API_TOKEN=your_token_here php examples/assets_move.php <asset_id> <target_organization_id> [--delete-source] [--merge-if-exists]
 ```
 
-#### 3. List Controls (with Auto-Pagination)
+#### 4. List Controls (with Auto-Pagination)
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/controls_list.php
 ```
 
-#### 4. Get Control Detail (with Related Assets & Vulnerabilities)
+#### 5. Get Control Detail (with Related Assets & Vulnerabilities)
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/controls_get.php <control_id>
 ```
 
-#### 5. List Warning Controls (Potentially Impacted only)
+#### 6. List Warning Controls (Potentially Impacted only)
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/controls_warning_list.php
 ```
 
-#### 6. List Recent Controls (Started during the last hour)
+#### 7. List Recent Controls (Started during the last hour)
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/controls_recent_list.php
 ```
 
-#### 7. List Assets of a Control (Impacted / Warning)
+#### 8. List Assets of a Control (Impacted / Warning)
 ```bash
 PATROWL_API_TOKEN="your_token_here" PATROWL_DEFAULT_ORGANIZATION_ID=<org_id> php examples/controls_assets_list.php <control_id>
 ```
 
-#### 8. Warning Controls and their Assets, for every Organization
+#### 9. Warning Controls and their Assets, for every Organization
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/controls_warning_by_organization.php
 ```
@@ -68,22 +70,22 @@ PATROWL_API_TOKEN="your_token_here" php examples/controls_warning_by_organizatio
 
 These examples showcase risk and vulnerability management:
 
-#### 7. List Risks
+#### 10. List Risks
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/risks_list.php
 ```
 
-#### 8. Export Risks to CSV
+#### 11. Export Risks to CSV
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/risks_export_csv.php
 ```
 
-#### 9. List Risk Topics
+#### 12. List Risk Topics
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/risks_topic_list.php
 ```
 
-#### 10. List Risk Subtopics
+#### 13. List Risk Subtopics (returned within their topic)
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/risks_subtopic_list.php
 ```
@@ -92,17 +94,17 @@ PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id ph
 
 These examples showcase tag management (listing, creation, and bulk association):
 
-#### 11. List Tags (with complete related assets & groups)
+#### 14. List Tags (with complete related assets & groups)
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/tags_list.php
 ```
 
-#### 12. Associate Tags (bulk)
+#### 15. Associate Tags (bulk)
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/tags_associate.php <asset_id> <tag_id>
 ```
 
-#### 13. Dissociate Tags (bulk)
+#### 16. Dissociate Tags (bulk)
 ```bash
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/tags_dissociate.php <asset_id> <tag_id>
 ```
@@ -111,19 +113,19 @@ PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id ph
 
 These examples showcase managing and querying organization details:
 
-#### 14. List Organizations
+#### 17. List Organizations
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/organizations_list.php
 ```
 
-#### 15. Get Organization Details
+#### 18. Get Organization Details
 ```bash
 PATROWL_API_TOKEN="your_token_here" php examples/organizations_get.php <organization_id>
 ```
 
 ### EASM Examples
 
-#### 16. List any EASM resource
+#### 19. List any EASM resource
 ```bash
 # resource: domains, ipv4s, resolutions, asns, services, webServers, certificates, vendors, products, technologies, technologyDetections, cves
 PATROWL_API_TOKEN=your_token_here PATROWL_DEFAULT_ORGANIZATION_ID=your_org_id php examples/easm_list.php domains 20

@@ -25,7 +25,17 @@ final class AssetGroupInListData
         public ?int $todosCount = null,
         public ?int $commentsCount = null,
         /** @var array{critical: int, high: int, medium: int, low: int, info: int}|null */
-        public ?array $vulnsBySeverity = null
+        public ?array $vulnsBySeverity = null,
+        public ?int $organization = null,
+        public ?int $criticality = null,
+        public ?bool $isDynamic = null,
+        /** @var array<int, mixed> */
+        public array $assets = [],
+        /** @var array<int, mixed> */
+        public array $assetGroupTags = [],
+        public ?int $assetsWithOpenRisksCount = null,
+        /** @var array<string, mixed>|null */
+        public ?array $subnet = null
     ) {}
 
     /**
@@ -45,7 +55,14 @@ final class AssetGroupInListData
             updatedAt: $data['updated_at'] ?? null,
             todosCount: $data['todos_count'] ?? null,
             commentsCount: $data['comments_count'] ?? null,
-            vulnsBySeverity: $data['vulns_by_severity'] ?? null
+            vulnsBySeverity: $data['vulns_by_severity'] ?? null,
+            organization: $data['organization'] ?? null,
+            criticality: $data['criticality'] ?? null,
+            isDynamic: $data['is_dynamic'] ?? null,
+            assets: $data['assets'] ?? [],
+            assetGroupTags: $data['asset_group_tags'] ?? [],
+            assetsWithOpenRisksCount: $data['assets_with_open_risks_count'] ?? null,
+            subnet: $data['subnet'] ?? null
         );
     }
 
@@ -67,6 +84,13 @@ final class AssetGroupInListData
             'todos_count' => $this->todosCount,
             'comments_count' => $this->commentsCount,
             'vulns_by_severity' => $this->vulnsBySeverity,
+            'organization' => $this->organization,
+            'criticality' => $this->criticality,
+            'is_dynamic' => $this->isDynamic,
+            'assets' => $this->assets,
+            'asset_group_tags' => $this->assetGroupTags,
+            'assets_with_open_risks_count' => $this->assetsWithOpenRisksCount,
+            'subnet' => $this->subnet,
         ];
     }
 }

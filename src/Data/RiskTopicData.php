@@ -10,6 +10,9 @@ final readonly class RiskTopicData
         public int $id,
         public string $title,
         public string $slug,
+        public ?bool $isAvailable = null,
+        /** @var array<int, RiskSubtopicData> */
+        public array $subtopics = []
     ) {}
 
     /**
@@ -21,6 +24,8 @@ final readonly class RiskTopicData
             id: $data['id'],
             title: $data['title'] ?? $data['name'] ?? '',
             slug: $data['slug'] ?? '',
+            isAvailable: $data['is_available'] ?? null,
+            subtopics: array_map(fn (array $item) => RiskSubtopicData::fromApi($item), $data['subtopics'] ?? [])
         );
     }
 
@@ -33,6 +38,8 @@ final readonly class RiskTopicData
             'id' => $this->id,
             'title' => $this->title,
             'slug' => $this->slug,
+            'is_available' => $this->isAvailable,
+            'subtopics' => array_map(fn (RiskSubtopicData $item) => $item->toArray(), $this->subtopics),
         ];
     }
 }

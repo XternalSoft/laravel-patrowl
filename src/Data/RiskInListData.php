@@ -9,6 +9,32 @@ use Xternalsoft\LaravelPatrowl\Enums\RiskStatusEnum;
 
 final class RiskInListData
 {
+    private const DETAIL_KEYS = [
+        'blocklist_name',
+        'port',
+        'serial_number',
+        'expiration_date',
+        'subject',
+        'issuer',
+        'response',
+        'hosts',
+        'flags',
+        'product',
+        'version',
+        'bucket_name',
+        'cloud_provider',
+        'permissions',
+        'provider',
+        'mx_records',
+        'protection',
+        'selector',
+        'qualifier',
+        'policy',
+        'protocol',
+        'cipher_type',
+        'ciphersuite',
+    ];
+
     public function __construct(
         public ?int $id = null,
         public ?string $title = null,
@@ -28,7 +54,11 @@ final class RiskInListData
         public ?string $description = null,
         /** @var array<int, string>|null */
         public ?array $assetTags = null,
-        public ?string $lastSeenAt = null
+        public ?string $lastSeenAt = null,
+        public ?string $kind = null,
+        public ?string $lightDescription = null,
+        /** @var array<string, mixed> kind specific fields (port, protocol, issuer, ...) */
+        public array $details = []
     ) {}
 
     /**
@@ -111,7 +141,10 @@ final class RiskInListData
             subtopicSlug: is_string($subtopicSlug) ? $subtopicSlug : null,
             description: $data['description'] ?? $data['raw_data'] ?? null,
             assetTags: $assetTags,
-            lastSeenAt: $data['last_seen_at'] ?? null
+            lastSeenAt: $data['last_seen_at'] ?? null,
+            kind: $data['kind'] ?? null,
+            lightDescription: $data['light_description'] ?? null,
+            details: array_intersect_key($data, array_flip(self::DETAIL_KEYS))
         );
     }
 
@@ -139,6 +172,9 @@ final class RiskInListData
             'description' => $this->description,
             'asset_tags' => $this->assetTags,
             'last_seen_at' => $this->lastSeenAt,
+            'kind' => $this->kind,
+            'light_description' => $this->lightDescription,
+            'details' => $this->details,
         ];
     }
 }

@@ -19,7 +19,7 @@ final class DeleteAssetRequest extends Request implements HasBody
 
     public function resolveEndpoint(): string
     {
-        return '/assets/delete';
+        return '/assets/';
     }
 
     /**

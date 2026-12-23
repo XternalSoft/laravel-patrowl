@@ -34,7 +34,13 @@ final class CveDetailData
         public ?string $createdAt = null,
         public ?string $updatedAt = null,
         /** @var array<int, string> */
-        public array $references = []
+        public array $references = [],
+        public ?CvssData $cvss = null,
+        public ?string $euvdId = null,
+        /** @var array<int, string> */
+        public array $ghsaIds = [],
+        /** @var array<int, string> */
+        public array $attackTechniques = []
     ) {}
 
     /**
@@ -64,7 +70,11 @@ final class CveDetailData
             publishedAt: $data['published_at'] ?? null,
             createdAt: $data['created_at'] ?? null,
             updatedAt: $data['updated_at'] ?? null,
-            references: $data['references'] ?? []
+            references: $data['references'] ?? [],
+            cvss: isset($data['cvss']) ? CvssData::fromApi($data['cvss']) : null,
+            euvdId: $data['euvd_id'] ?? null,
+            ghsaIds: $data['ghsa_ids'] ?? [],
+            attackTechniques: $data['attack_techniques'] ?? []
         );
     }
 
@@ -96,6 +106,10 @@ final class CveDetailData
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
             'references' => $this->references,
+            'cvss' => $this->cvss?->toArray(),
+            'euvd_id' => $this->euvdId,
+            'ghsa_ids' => $this->ghsaIds,
+            'attack_techniques' => $this->attackTechniques,
         ];
     }
 }

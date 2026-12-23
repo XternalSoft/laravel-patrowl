@@ -21,8 +21,9 @@ class AssetData
         public ComplexityEnum $criticality,
         public TypeEf5Enum $type,
         public ?string $description,
-        public ExposureEnum $exposure,
-        public bool $is_active,
+        public ?ExposureEnum $exposure,
+        /** No longer in the API schema: null when absent. */
+        public ?bool $is_active,
         public int $score,
         public ProtectionData $protection,
         public ?AssetOutsideBusinessHoursEnum $outside_business_hours,
@@ -45,13 +46,18 @@ class AssetData
         /** @var array<int> */
         public array $suborganizations,
         public ?string $monitored_slot_lock_until,
-        public LivenessEnum $liveness,
+        /** No longer in the API schema: null when absent. */
+        public ?LivenessEnum $liveness,
         public ?DomainLiteData $www_related_domain,
         public bool $has_webservers,
         /** @var array<int, array<string, mixed>> */
         public array $suborganizations_display,
         public mixed $ip_state,
-        public ?AssetScreenshotData $screenshot = null
+        public ?AssetScreenshotData $screenshot = null,
+        public ?string $availability = null,
+        public ?int $domain_id = null,
+        public ?int $ipv4_id = null,
+        public ?bool $is_topdomain = null
     ) {}
 
     /**
@@ -65,8 +71,8 @@ class AssetData
             criticality: ComplexityEnum::from($data['criticality']),
             type: TypeEf5Enum::from($data['type']),
             description: $data['description'] ?? null,
-            exposure: ExposureEnum::from($data['exposure']),
-            is_active: $data['is_active'] ?? $data['is_monitored'] ?? false,
+            exposure: isset($data['exposure']) ? ExposureEnum::from($data['exposure']) : null,
+            is_active: $data['is_active'] ?? $data['is_monitored'] ?? null,
             score: $data['score'],
             protection: ProtectionData::fromApi($data['protection']),
             outside_business_hours: isset($data['outside_business_hours']) ? AssetOutsideBusinessHoursEnum::from($data['outside_business_hours']) : null,
@@ -83,12 +89,16 @@ class AssetData
             provider: $data['provider'] ?? null,
             suborganizations: $data['suborganizations'] ?? [],
             monitored_slot_lock_until: $data['monitored_slot_lock_until'] ?? null,
-            liveness: LivenessEnum::tryFrom($data['liveness'] ?? 'unknown') ?? LivenessEnum::UNKNOWN,
+            liveness: isset($data['liveness']) ? LivenessEnum::tryFrom($data['liveness']) : null,
             www_related_domain: isset($data['www_related_domain']) ? DomainLiteData::fromApi($data['www_related_domain']) : null,
             has_webservers: $data['has_webservers'] ?? false,
             suborganizations_display: $data['suborganizations_display'] ?? [],
             ip_state: $data['ip_state'] ?? null,
-            screenshot: isset($data['screenshot']) ? AssetScreenshotData::fromApi($data['screenshot']) : null
+            screenshot: isset($data['screenshot']) ? AssetScreenshotData::fromApi($data['screenshot']) : null,
+            availability: $data['availability'] ?? null,
+            domain_id: $data['domain_id'] ?? null,
+            ipv4_id: $data['ipv4_id'] ?? null,
+            is_topdomain: $data['is_topdomain'] ?? null
         );
     }
 
@@ -103,7 +113,7 @@ class AssetData
             'criticality' => $this->criticality->value,
             'type' => $this->type->value,
             'description' => $this->description,
-            'exposure' => $this->exposure->value,
+            'exposure' => $this->exposure?->value,
             'is_active' => $this->is_active,
             'score' => $this->score,
             'protection' => $this->protection->toArray(),
@@ -121,12 +131,16 @@ class AssetData
             'provider' => $this->provider,
             'suborganizations' => $this->suborganizations,
             'monitored_slot_lock_until' => $this->monitored_slot_lock_until,
-            'liveness' => $this->liveness->value,
+            'liveness' => $this->liveness?->value,
             'www_related_domain' => $this->www_related_domain?->toArray(),
             'has_webservers' => $this->has_webservers,
             'suborganizations_display' => $this->suborganizations_display,
             'ip_state' => $this->ip_state,
             'screenshot' => $this->screenshot?->toArray(),
+            'availability' => $this->availability,
+            'domain_id' => $this->domain_id,
+            'ipv4_id' => $this->ipv4_id,
+            'is_topdomain' => $this->is_topdomain,
         ];
     }
 }

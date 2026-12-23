@@ -23,7 +23,20 @@ final class AssetGroupData
         public ?int $todosCount = null,
         public ?int $commentsCount = null,
         /** @var array{assets: int, vulnerabilities: int, risks: int, assets_with_risks: int}|null */
-        public ?array $counts = null
+        public ?array $counts = null,
+        public ?int $organization = null,
+        public ?int $criticality = null,
+        public ?bool $isDynamic = null,
+        /** @var array<int, mixed> */
+        public array $filters = [],
+        /** @var array<int, mixed> */
+        public array $teams = [],
+        /** @var array<int, mixed> */
+        public array $assetGroupOwners = [],
+        /** @var array<int, mixed> */
+        public array $assetGroupTags = [],
+        /** @var array<string, mixed>|null */
+        public ?array $subnet = null
     ) {}
 
     /**
@@ -44,7 +57,15 @@ final class AssetGroupData
             updatedAt: $data['updated_at'] ?? null,
             todosCount: $data['todos_count'] ?? null,
             commentsCount: $data['comments_count'] ?? null,
-            counts: $data['counts'] ?? null
+            counts: $data['counts'] ?? null,
+            organization: $data['organization'] ?? null,
+            criticality: $data['criticality'] ?? null,
+            isDynamic: $data['is_dynamic'] ?? null,
+            filters: $data['filters'] ?? [],
+            teams: $data['teams'] ?? [],
+            assetGroupOwners: $data['asset_group_owners'] ?? [],
+            assetGroupTags: $data['asset_group_tags'] ?? [],
+            subnet: $data['subnet'] ?? null
         );
     }
 
@@ -67,6 +88,14 @@ final class AssetGroupData
             'todos_count' => $this->todosCount,
             'comments_count' => $this->commentsCount,
             'counts' => $this->counts,
+            'organization' => $this->organization,
+            'criticality' => $this->criticality,
+            'is_dynamic' => $this->isDynamic,
+            'filters' => $this->filters,
+            'teams' => $this->teams,
+            'asset_group_owners' => $this->assetGroupOwners,
+            'asset_group_tags' => $this->assetGroupTags,
+            'subnet' => $this->subnet,
         ];
     }
 }

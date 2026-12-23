@@ -31,10 +31,10 @@ $connector = new LaravelPatrowl(
 
 try {
     echo "--- RISK SUBTOPICS ---\n";
-    $subtopics = $connector->risks()->subtopics();
+    // Subtopics are returned within their topic
+    $subtopics = $connector->risks()->topics()->collect()->flatMap(fn ($topic) => $topic->subtopics);
 
-    foreach ($subtopics->items() as $subtopic) {
-        /** @var Xternalsoft\LaravelPatrowl\Data\RiskSubtopicData $subtopic */
+    foreach ($subtopics as $subtopic) {
         echo "ID: {$subtopic->id}\n";
         echo "Title: {$subtopic->title}\n";
         echo "Slug: {$subtopic->slug}\n";

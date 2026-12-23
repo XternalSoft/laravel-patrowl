@@ -20,7 +20,7 @@ final readonly class OrganizationResource
      * @param  array<string, mixed>  $queryParams
      * @return array<int, OrganizationLiteData>
      *
-     * @see https://developer.patrowl.io/#operation/orgs_list
+     * @see https://developer.patrowl.io/#operation/organizations_list
      */
     public function all(array $queryParams = []): array
     {
@@ -30,7 +30,7 @@ final readonly class OrganizationResource
     /**
      * Get a specific organization's details.
      *
-     * @see https://developer.patrowl.io/#operation/orgs_retrieve
+     * @see https://developer.patrowl.io/#operation/organizations_retrieve
      */
     public function get(int $id): OrganizationData
     {

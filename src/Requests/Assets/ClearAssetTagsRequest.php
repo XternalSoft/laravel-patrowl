@@ -9,20 +9,20 @@ use Saloon\Enums\Method;
 use Saloon\Http\Request;
 use Saloon\Traits\Body\HasJsonBody as HasJsonBodyTrait;
 
-final class SyncAssetTagsRequest extends Request implements HasBody
+/**
+ * Removes every tag of an asset.
+ */
+final class ClearAssetTagsRequest extends Request implements HasBody
 {
     use HasJsonBodyTrait;
 
-    protected Method $method = Method::POST;
+    protected Method $method = Method::DELETE;
 
-    /**
-     * @param  array<int, int>  $tagIds
-     */
-    public function __construct(protected int $assetId, protected array $tagIds) {}
+    public function __construct(protected int $assetId) {}
 
     public function resolveEndpoint(): string
     {
-        return "/assets/{$this->assetId}/tags";
+        return '/assets/tags/';
     }
 
     /**
@@ -30,6 +30,6 @@ final class SyncAssetTagsRequest extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return ['ids' => $this->tagIds];
+        return ['asset_ids' => [$this->assetId], 'clear' => true];
     }
 }

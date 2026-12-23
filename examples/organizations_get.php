@@ -53,9 +53,17 @@ try {
 
     echo "\n--- Features Status ---\n";
     echo 'SSO Enabled:                '.($org->features->isSso ? 'Yes' : 'No')."\n";
-    echo 'Risk Insights Enabled:      '.($org->features->riskInsightsEnabled ? 'Yes' : 'No')."\n";
+    echo 'Risk Insights Enabled:      '.match ($org->features->riskInsightsEnabled) {
+        true => 'Yes',
+        false => 'No',
+        null => 'unknown',
+    }."\n";
     echo 'Teams Enabled:              '.($org->features->teamsEnabled ? 'Yes' : 'No')."\n";
-    echo 'Technologies Enabled:       '.($org->features->technologiesEnabled ? 'Yes' : 'No')."\n";
+    echo 'Technologies Enabled:       '.match ($org->features->technologiesEnabled) {
+        true => 'Yes',
+        false => 'No',
+        null => 'unknown',
+    }."\n";
     echo 'Typosquatting Enabled:      '.($org->features->typosquattingEnabled ? 'Yes' : 'No')."\n";
     echo 'Auto EASM Enabled:          '.($org->features->autoEasm ? 'Yes' : 'No')."\n";
     echo 'Outside Business Hours:     '.($org->features->outsideBusinessHours ? 'Yes' : 'No')."\n";

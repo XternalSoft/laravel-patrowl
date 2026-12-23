@@ -16,6 +16,10 @@ final class MoveAssetResultData
         /** @var array<AssetOwnerData> */
         public array $sourceOwners = [],
         /** @var array<AssetGroupLiteData> */
-        public array $sourceGroups = []
+        public array $sourceGroups = [],
+        /** False when the source protection could not be applied (the source is then kept), null when there was nothing to apply */
+        public ?bool $protectionApplied = null,
+        /** True when the asset already existed in the target organization and the source was merged into it */
+        public bool $merged = false
     ) {}
 }
