@@ -41,7 +41,11 @@ final class AssetInListData
         public ?string $ipType = null,
         /** @var array<int, RelatedTechnologyData>|null */
         public ?array $relatedTechnologies = null,
-        public ?AssetScreenshotData $thumbnail = null
+        public ?AssetScreenshotData $thumbnail = null,
+        public ?string $availability = null,
+        public ?int $domainId = null,
+        public ?int $ipv4Id = null,
+        public ?bool $isTopdomain = null
     ) {}
 
     /**
@@ -72,7 +76,11 @@ final class AssetInListData
             monitoredSlotLocked: $data['monitored_slot_locked'] ?? null,
             ipType: $data['ip_type'] ?? null,
             relatedTechnologies: isset($data['related_technologies']) ? array_map(fn (array $tech) => RelatedTechnologyData::fromApi($tech), $data['related_technologies']) : null,
-            thumbnail: isset($data['thumbnail']) ? AssetScreenshotData::fromApi($data['thumbnail']) : null
+            thumbnail: isset($data['thumbnail']) ? AssetScreenshotData::fromApi($data['thumbnail']) : null,
+            availability: $data['availability'] ?? null,
+            domainId: $data['domain_id'] ?? null,
+            ipv4Id: $data['ipv4_id'] ?? null,
+            isTopdomain: $data['is_topdomain'] ?? null
         );
     }
 
@@ -105,6 +113,10 @@ final class AssetInListData
             'ip_type' => $this->ipType,
             'related_technologies' => $this->relatedTechnologies ? array_map(fn (RelatedTechnologyData $tech) => $tech->toArray(), $this->relatedTechnologies) : null,
             'thumbnail' => $this->thumbnail?->toArray(),
+            'availability' => $this->availability,
+            'domain_id' => $this->domainId,
+            'ipv4_id' => $this->ipv4Id,
+            'is_topdomain' => $this->isTopdomain,
         ];
     }
 }

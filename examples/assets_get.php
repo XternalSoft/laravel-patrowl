@@ -41,10 +41,14 @@ try {
     echo "Value:       {$asset->value}\n";
     echo "Type:        {$asset->type->value}\n";
     echo "Criticality: {$asset->criticality->value}\n";
-    echo "Exposure:    {$asset->exposure->value}\n";
+    echo 'Exposure:    '.($asset->exposure->value ?? 'unknown')."\n";
     echo "Score:       {$asset->score} (Level: {$asset->score_level})\n";
-    echo 'Active:      '.($asset->is_active ? 'Yes' : 'No')."\n";
-    echo "Liveness:    {$asset->liveness->value}\n";
+    echo 'Active:      '.match ($asset->is_active) {
+        true => 'Yes',
+        false => 'No',
+        null => 'unknown',
+    }."\n";
+    echo 'Liveness:    '.($asset->liveness->value ?? 'unknown')."\n";
     echo "Created By:  {$asset->created_by}\n";
     echo "Created At:  {$asset->created_at}\n";
     echo "Updated At:  {$asset->updated_at}\n";

@@ -20,7 +20,7 @@ final class GetOrganizationRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return "/orgs/{$this->id}/";
+        return "/organizations/{$this->id}";
     }
 
     public function createDtoFromResponse(Response $response): OrganizationData

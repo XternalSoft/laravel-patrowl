@@ -10,6 +10,8 @@ final class AssetGroupLiteData
         public int $id,
         public ?string $title = null,
         public ?string $description = null,
+        /** @var array<string, mixed>|null */
+        public ?array $subnet = null
     ) {}
 
     /**
@@ -20,7 +22,8 @@ final class AssetGroupLiteData
         return new self(
             id: $data['id'],
             title: $data['title'] ?? null,
-            description: $data['description'] ?? null
+            description: $data['description'] ?? null,
+            subnet: $data['subnet'] ?? null
         );
     }
 
@@ -33,6 +36,7 @@ final class AssetGroupLiteData
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            'subnet' => $this->subnet,
         ];
     }
 }

@@ -298,3 +298,9 @@ it('gets a cve by identifier with detail fields', function () {
 
     $mockClient->assertSent(fn (GetEasmRequest $request) => $request->resolveEndpoint() === '/cves/CVE-2026-12345');
 });
+
+it('maps the cloud hosting fields of an IPv4', function () {
+    $ipv4 = Ipv4Data::fromApi(['id' => 1, 'cloud_region' => 'eu-west-3', 'cloud_region_location' => 'Paris', 'cloud_services' => ['EC2']]);
+
+    expect($ipv4)->cloudRegion->toBe('eu-west-3')->cloudRegionLocation->toBe('Paris')->cloudServices->toBe(['EC2']);
+});

@@ -9,6 +9,32 @@ use Xternalsoft\LaravelPatrowl\Enums\RiskStatusEnum;
 
 final class RiskData
 {
+    private const DETAIL_KEYS = [
+        'blocklist_name',
+        'port',
+        'serial_number',
+        'expiration_date',
+        'subject',
+        'issuer',
+        'response',
+        'hosts',
+        'flags',
+        'product',
+        'version',
+        'bucket_name',
+        'cloud_provider',
+        'permissions',
+        'provider',
+        'mx_records',
+        'protection',
+        'selector',
+        'qualifier',
+        'policy',
+        'protocol',
+        'cipher_type',
+        'ciphersuite',
+    ];
+
     public function __construct(
         public string $title,
         public ?int $id = null,
@@ -41,7 +67,14 @@ final class RiskData
         public ?string $createdAt = null,
         public ?string $updatedAt = null,
         public ?int $todosCount = null,
-        public ?int $commentsCount = null
+        public ?int $commentsCount = null,
+        public ?string $kind = null,
+        public ?string $lightDescription = null,
+        /** @var array<string, mixed> kind specific fields (port, protocol, issuer, ...) */
+        public array $details = [],
+        public ?string $lastSeenAt = null,
+        /** @var array<string, mixed>|null */
+        public ?array $asset = null
     ) {}
 
     /**
@@ -95,7 +128,7 @@ final class RiskData
         return new self(
             title: $data['title'],
             id: $data['id'] ?? null,
-            description: $data['description'] ?? null,
+            description: $data['description'] ?? $data['raw_data'] ?? null,
             status: RiskStatusEnum::from($status),
             severity: RiskSeverityEnum::from($data['severity'] ?? 2),
             type: $data['type'] ?? null,
@@ -117,7 +150,12 @@ final class RiskData
             createdAt: $data['created_at'] ?? null,
             updatedAt: $data['updated_at'] ?? null,
             todosCount: $data['todos_count'] ?? null,
-            commentsCount: $data['comments_count'] ?? null
+            commentsCount: $data['comments_count'] ?? null,
+            kind: $data['kind'] ?? null,
+            lightDescription: $data['light_description'] ?? null,
+            details: array_intersect_key($data, array_flip(self::DETAIL_KEYS)),
+            lastSeenAt: $data['last_seen_at'] ?? null,
+            asset: $data['asset'] ?? null
         );
     }
 
@@ -152,6 +190,11 @@ final class RiskData
             'updated_at' => $this->updatedAt,
             'todos_count' => $this->todosCount,
             'comments_count' => $this->commentsCount,
+            'kind' => $this->kind,
+            'light_description' => $this->lightDescription,
+            'details' => $this->details,
+            'last_seen_at' => $this->lastSeenAt,
+            'asset' => $this->asset,
         ];
     }
 }

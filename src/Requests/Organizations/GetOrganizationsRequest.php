@@ -23,7 +23,7 @@ final class GetOrganizationsRequest extends Request
 
     public function resolveEndpoint(): string
     {
-        return '/orgs/';
+        return '/organizations';
     }
 
     /**

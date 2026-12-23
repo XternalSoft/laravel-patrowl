@@ -11,7 +11,7 @@ A clean, fluent, and developer-friendly PHP wrapper for the Patrowl API. This pa
 
 - PHP 8.4+
 - Laravel 12 or 13
-- A Patrowl API token (Patrowl API 2.40+)
+- A Patrowl API token (Patrowl API 2.46+)
 
 ## Installation
 
@@ -195,8 +195,18 @@ $response = LaravelPatrowl::assets()->bulkUpdate([
 // Delete
 $response = LaravelPatrowl::assets()->delete($assetId);
 
-// Recompute the asset score
-$response = LaravelPatrowl::assets()->refreshScore($assetId);
+// Number of vulnerabilities, risks, CVEs, technologies... of an asset
+$counts = LaravelPatrowl::assets()->counts($assetId);
+echo $counts->vulnerabilities;
+```
+
+#### Set the protection of an asset
+
+```php
+use Xternalsoft\LaravelPatrowl\Enums\AssetProtectionEnum;
+
+// UNPROTECTED, EASM or PENTESTED. Uses the credits or slots of the organization.
+$response = LaravelPatrowl::assets()->updateProtection($assetId, AssetProtectionEnum::EASM, orgId: 1);
 ```
 
 #### Manage asset tags
@@ -210,8 +220,10 @@ $response = LaravelPatrowl::assets()->addTag($assetId, new AddTagToAssetData(
     organization: 1
 ));
 
-// Replace all the tags of an asset by a list of tag IDs (an empty array removes all tags)
-$response = LaravelPatrowl::assets()->syncTags($assetId, [12, 34]);
+// Replace all the tags of an asset by a list of tag IDs (an empty array removes all tags).
+// New tags are added first, then the others are removed: this is not atomic, check the response.
+// The organization of the asset is required (defaults to PATROWL_DEFAULT_ORGANIZATION_ID).
+$response = LaravelPatrowl::assets()->syncTags($assetId, [12, 34], orgId: 1);
 
 // Remove one tag
 $response = LaravelPatrowl::assets()->removeTag($assetId, $tagId);
@@ -224,22 +236,29 @@ $response = LaravelPatrowl::assets()->removeTag($assetId, $tagId);
 ```php
 $result = LaravelPatrowl::assets()->move($assetId, $targetOrganizationId);
 
-$result->asset;        // AssetData created in the target organization
+$result->asset;        // AssetData created (or merged into) in the target organization
 $result->createdTags;  // tags that did not exist in the target organization and were created
-$result->failedTags;   // tags that could not be created (the asset is moved without them)
+$result->failedTags;   // tags that could not be created or attached (the asset is moved without them)
+$result->protectionApplied; // true, false (source kept), or null when there was nothing to apply
 $result->sourceDeleted;
+$result->merged;       // true when the asset already existed in the target organization
 $result->sourceOwners; // owners and groups of the source asset, NOT copied
 $result->sourceGroups;
+
+// Merge into the asset if it already exists in the target organization
+$result = LaravelPatrowl::assets()->move($assetId, $targetOrganizationId, mergeIfExists: true);
 
 // Keep the source asset
 $result = LaravelPatrowl::assets()->move($assetId, $targetOrganizationId, deleteSource: false);
 ```
 
 - Value, description, criticality and exposure are copied. Tags are matched by value in the target organization and created when missing.
+- The protection (EASM or pentested) is applied to the new asset and uses the credits or slots of the target organization. If it fails, the source is kept: set the protection with `updateProtection()`, then delete the source.
 - Owners, teams and groups are not copied.
-- The source is deleted only if the creation succeeded, and with it its history (findings, score, controls) is lost.
-- If the asset already exists in the target organization, an `AssetAlreadyExistsException` is thrown and the source is left untouched.
-- The operation is not atomic: if a tag cannot be created, the asset is still created and the tag is listed in `failedTags`.
+- The source is deleted only if the creation (or merge) and the protection succeeded, and with it its history (findings, score, controls) is lost.
+- If the asset already exists in the target organization, an `AssetAlreadyExistsException` is thrown and the source is left untouched, unless `mergeIfExists: true`.
+- With `mergeIfExists`, the existing asset receives the missing tags and the source protection when higher than its own. Its description, criticality and exposure are kept. The source is then deleted (unless `deleteSource: false`).
+- The operation is not atomic: a tag that cannot be created or attached is listed in `failedTags` and does not prevent the deletion of the source.
 
 ### Asset groups
 
@@ -350,13 +369,16 @@ $risk = LaravelPatrowl::risks()->get($riskId, orgId: 1);
 // Export to CSV (org_id is required by the API)
 file_put_contents('risks.csv', LaravelPatrowl::risks()->exportCsv());
 
+// $risk->kind, and the fields specific to that kind (port, protocol, issuer...)
+echo $risk->details['port'] ?? '';
+
 // Topics and subtopics
 foreach (LaravelPatrowl::risks()->topics()->items() as $topic) {
     echo $topic->title.' ('.$topic->slug.')';
-}
 
-foreach (LaravelPatrowl::risks()->subtopics()->items() as $subtopic) {
-    echo $subtopic->title.' ('.$subtopic->slug.')';
+    foreach ($topic->subtopics as $subtopic) {
+        echo $subtopic->title.' ('.$subtopic->slug.')';
+    }
 }
 ```
 
@@ -494,7 +516,7 @@ composer test
 
 Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
-Upgrading from v1? See the [upgrade guide](UPGRADE.md).
+Upgrading from an earlier version? See the [upgrade guide](UPGRADE.md).
 
 ## Contributing
 

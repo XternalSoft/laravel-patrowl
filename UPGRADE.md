@@ -1,5 +1,15 @@
 # Upgrade Guide
 
+## From 2.1 to 2.2
+
+2.2.0 aligns the package with Patrowl API **2.46.0**.
+
+- `assets()->refreshScore()` was removed, there is no replacement in the API.
+- `risks()->subtopics()` was removed, subtopics are now in `$topic->subtopics` from `risks()->topics()`.
+- `assets()->syncTags()` needs the organization of the asset (argument or configured default) when the list is not empty, and throws an `InvalidArgumentException` otherwise. It can send up to three requests and is not atomic.
+- `SyncAssetTagsRequest`, `RefreshAssetScoreRequest` and `GetRiskSubtopicsRequest` were removed.
+- These properties are now nullable: `AssetData::$is_active`, `$liveness`, `$exposure`, `OrganizationFeaturesData::$riskInsightsEnabled`, `$technologiesEnabled`. They used to be `false` or `unknown` when the API did not send them.
+
 ## From v1 to v2
 
 v2 aligns the package with Patrowl API **2.36 → 2.38**. Several endpoints were removed or reshaped by Patrowl, so a few package methods changed accordingly.
